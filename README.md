@@ -52,6 +52,8 @@ Nine tables:
 | `AUDITTRAIL` | every change the triggers log | `ID` PK, no FK: it records rows from more than one table |
 | `AUTHORIZED_USERS` | the database users allowed to change a grade | `USERNAME` PK |
 
+A tenth table, `DBUSERCREATIONLOG`, is created by feature 1 rather than by the schema script: the system trigger `TRG_LOG_NEW_USER` writes a row into it for every database user that is created. It appears in the diagram because that trigger belongs to it.
+
 Four sequences feed the surrogate keys: `SEQ_REGISTER` (from 1000), `SEQ_EXAMRESULTS` (from 6000), `SEQ_AUDITTRAIL` (from 1) and `SEQ_WARNINGS` (from 100).
 
 `01_schema_setup.sql` also loads sample data: 3 professors, 5 courses (two of them with a prerequisite), 6 students, 12 enrolments, 12 results, 6 exams and 3 warnings, then grants read and write privileges to the two demo users `USER1` and `USER2`.
