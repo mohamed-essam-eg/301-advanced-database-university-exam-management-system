@@ -1,8 +1,15 @@
+-- ===========================================================================
+-- Feature 1 - Users, roles and privileges
+-- Cleans up the objects of the previous run, creates the demo accounts and
+-- the GRADE_ADMIN role, and logs every user creation with a database trigger.
+-- ===========================================================================
 SET SERVEROUTPUT ON SIZE UNLIMITED
 SET DEFINE OFF
 SET LINESIZE 200
 SET PAGESIZE 500
 
+-- 0.0  Clean up: drop the triggers, tables, functions, procedures and
+--      sequences of the whole project, so the scripts can be run again.
 DECLARE
     TYPE t_names IS TABLE OF VARCHAR2(40);
 
@@ -15,7 +22,7 @@ DECLARE
     EXCEPTION
         WHEN OTHERS THEN
             IF SQLCODE NOT IN (-942, -4080, -4043, -2289, -2275, -1031) THEN
-                DBMS_OUTPUT.PUT_LINE(' : ' || P_STMT || '  ' || SQLERRM);
+                DBMS_OUTPUT.PUT_LINE('Warning: could not drop ' || P_STMT || ' -> ' || SQLERRM);
             END IF;
     END TRY_DDL;
 
@@ -55,7 +62,7 @@ DECLARE
         'SEQ_AUDITTRAIL',
         'SEQ_WARNINGS');
 BEGIN
-    DBMS_OUTPUT.PUT_LINE('---  0.0 :');
+    DBMS_OUTPUT.PUT_LINE('--- 0.0: cleaning up the objects of the previous run');
 
     FOR i IN 1 .. V_TRIGGERS.COUNT LOOP
         TRY_DDL('DROP TRIGGER ' || V_TRIGGERS(i));
@@ -77,16 +84,19 @@ BEGIN
         TRY_DDL('DROP SEQUENCE ' || V_SEQS(i));
     END LOOP;
 
-    DBMS_OUTPUT.PUT_LINE(' ' || V_DROPPED || ' object ( ).');
+    DBMS_OUTPUT.PUT_LINE(V_DROPPED || ' objects dropped.');
 END;
 /
 
+-- 0.1  The log the system trigger writes into
 CREATE TABLE DBUSERCREATIONLOG (
     USERNAME      VARCHAR2(30)  NOT NULL,
     CREATED_BY    VARCHAR2(30)  NOT NULL,
     CREATION_DATE TIMESTAMP DEFAULT SYSTIMESTAMP
 );
 
+-- 0.2  System trigger: fires on every CREATE in the database and records
+--      it when the created object is a user.
 CREATE OR REPLACE TRIGGER TRG_LOG_NEW_USER
 AFTER CREATE ON DATABASE
 DECLARE
@@ -99,6 +109,7 @@ BEGIN
 END TRG_LOG_NEW_USER;
 /
 
+-- 0.3  The demo schema user: created if it is missing, reset if it is there
 DECLARE
     V_CNT NUMBER;
 BEGIN
@@ -106,14 +117,15 @@ BEGIN
 
     IF V_CNT = 0 THEN
         EXECUTE IMMEDIATE 'CREATE USER EXAM_MANAGER IDENTIFIED BY "<change-me>"';
-        DBMS_OUTPUT.PUT_LINE(' EXAM_MANAGER (: <change-me>)');
+        DBMS_OUTPUT.PUT_LINE('EXAM_MANAGER created (password: <change-me>)');
     ELSE
         EXECUTE IMMEDIATE 'ALTER USER EXAM_MANAGER IDENTIFIED BY "<change-me>" ACCOUNT UNLOCK';
-        DBMS_OUTPUT.PUT_LINE('EXAM_MANAGER - ');
+        DBMS_OUTPUT.PUT_LINE('EXAM_MANAGER already existed - password reset, account unlocked');
     END IF;
 END;
 /
 
+-- 0.4  Only the object-creation privileges this project needs
 GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE,
       CREATE PROCEDURE, CREATE TRIGGER TO EXAM_MANAGER;
 
@@ -134,22 +146,24 @@ BEGIN
     EXECUTE IMMEDIATE 'GRANT SELECT ON SYS.V_$LOCK    TO EXAM_MANAGER';
 EXCEPTION
     WHEN OTHERS THEN
-        DBMS_OUTPUT.PUT_LINE(' ( ): ' || SQLERRM);
+        DBMS_OUTPUT.PUT_LINE('Could not grant access to V$SESSION and V$LOCK: ' || SQLERRM);
 END;
 /
 
+-- 0.5  A role for the grade administrators, used by feature 10
 DECLARE
     V_CNT NUMBER;
 BEGIN
     SELECT COUNT(*) INTO V_CNT FROM DBA_ROLES WHERE ROLE = 'GRADE_ADMIN';
     IF V_CNT = 0 THEN
         EXECUTE IMMEDIATE 'CREATE ROLE GRADE_ADMIN';
-        DBMS_OUTPUT.PUT_LINE(' Role: GRADE_ADMIN');
+        DBMS_OUTPUT.PUT_LINE('Role created: GRADE_ADMIN');
     END IF;
 END;
 /
 GRANT GRADE_ADMIN TO EXAM_MANAGER;
 
+-- 0.6  The two demo users the locking demo of feature 11 needs
 DECLARE
     TYPE t_users IS TABLE OF VARCHAR2(30);
     V_USERS t_users := t_users('USER1', 'USER2');
@@ -160,10 +174,10 @@ BEGIN
 
         IF V_CNT = 0 THEN
             EXECUTE IMMEDIATE 'CREATE USER ' || V_USERS(i) || ' IDENTIFIED BY "<change-me>"';
-            DBMS_OUTPUT.PUT_LINE(' ' || V_USERS(i) || ' (: <change-me>)');
+            DBMS_OUTPUT.PUT_LINE(V_USERS(i) || ' created (password: <change-me>)');
         ELSE
             EXECUTE IMMEDIATE 'ALTER USER ' || V_USERS(i) || ' IDENTIFIED BY "<change-me>" ACCOUNT UNLOCK';
-            DBMS_OUTPUT.PUT_LINE(V_USERS(i) || ' - ');
+            DBMS_OUTPUT.PUT_LINE(V_USERS(i) || ' already existed - password reset, account unlocked');
         END IF;
     END LOOP;
 END;
@@ -185,6 +199,7 @@ BEGIN
 END;
 /
 
+-- 0.7  A throwaway user, created only to show the trigger firing
 DECLARE
     V_CNT NUMBER;
 BEGIN
@@ -192,14 +207,14 @@ BEGIN
 
     IF V_CNT = 0 THEN
         EXECUTE IMMEDIATE 'CREATE USER DEMO_TEMP_USER IDENTIFIED BY "<change-me>"';
-        DBMS_OUTPUT.PUT_LINE(' DEMO_TEMP_USER - ');
+        DBMS_OUTPUT.PUT_LINE('DEMO_TEMP_USER created - the trigger should log it');
     ELSE
-        DBMS_OUTPUT.PUT_LINE(' ');
+        DBMS_OUTPUT.PUT_LINE('DEMO_TEMP_USER already existed');
     END IF;
 END;
 /
 
-PROMPT
+PROMPT --- Rows written by the user-creation trigger
 SELECT USERNAME,
        CREATED_BY,
        TO_CHAR(CREATION_DATE, 'YYYY-MM-DD HH24:MI:SS') AS CREATION_DATE
@@ -209,11 +224,11 @@ ORDER BY CREATION_DATE;
 DECLARE
 BEGIN
     EXECUTE IMMEDIATE 'DROP USER DEMO_TEMP_USER CASCADE';
-    DBMS_OUTPUT.PUT_LINE(' ( - )');
+    DBMS_OUTPUT.PUT_LINE('DEMO_TEMP_USER dropped again');
 EXCEPTION
     WHEN OTHERS THEN
-        DBMS_OUTPUT.PUT_LINE(' : ' || SQLERRM);
+        DBMS_OUTPUT.PUT_LINE('Could not drop DEMO_TEMP_USER: ' || SQLERRM);
 END;
 /
 
-PROMPT ====================   0 - Feature 1 ====================
+PROMPT ==================== 0 - Feature 1: users and privileges ====================
