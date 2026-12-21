@@ -1,0 +1,110 @@
+digraph ERD {
+  graph [rankdir=LR, splines=true, nodesep=0.45, ranksep=0.9, bgcolor="white", fontname="Helvetica", pad=0.3];
+  node  [shape=plaintext, fontname="Helvetica", fontsize=10];
+  edge  [color="#4a5568", arrowhead=crow, arrowtail=none, dir=forward, fontname="Helvetica", fontsize=9, color="#4a5568"];
+
+  professors [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#ffffff">
+      <TR><TD BGCOLOR="#1f3a5f" ALIGN="LEFT"><FONT COLOR="white" POINT-SIZE="11"><B>PROFESSORS</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>ID</B>  NUMBER  <FONT COLOR="#b7791f">PK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">NAME  VARCHAR2(100)  NOT NULL</TD></TR>
+      <TR><TD ALIGN="LEFT">DEPARTMENT  VARCHAR2(100)</TD></TR>
+    </TABLE>>];
+
+  courses [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#ffffff">
+      <TR><TD BGCOLOR="#1f3a5f" ALIGN="LEFT"><FONT COLOR="white" POINT-SIZE="11"><B>COURSES</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>ID</B>  NUMBER  <FONT COLOR="#b7791f">PK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">NAME  VARCHAR2(100)  NOT NULL</TD></TR>
+      <TR><TD ALIGN="LEFT">PROFESSOR_ID  NUMBER  <FONT COLOR="#2b6cb0">FK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">CREDIT_HOURS  NUMBER(2)  1..6</TD></TR>
+      <TR><TD ALIGN="LEFT">PREREQUISITE_COURSE_ID  NUMBER  <FONT COLOR="#2b6cb0">FK</FONT></TD></TR>
+    </TABLE>>];
+
+  students [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#ffffff">
+      <TR><TD BGCOLOR="#1f3a5f" ALIGN="LEFT"><FONT COLOR="white" POINT-SIZE="11"><B>STUDENTS</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>ID</B>  NUMBER  <FONT COLOR="#b7791f">PK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">NAME  VARCHAR2(100)  NOT NULL</TD></TR>
+      <TR><TD ALIGN="LEFT">ACADEMIC_STATUS  Active | Suspended</TD></TR>
+      <TR><TD ALIGN="LEFT">TOTAL_CREDITS  NUMBER</TD></TR>
+    </TABLE>>];
+
+  register [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#ffffff">
+      <TR><TD BGCOLOR="#1f3a5f" ALIGN="LEFT"><FONT COLOR="white" POINT-SIZE="11"><B>REGISTER</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>ID</B>  NUMBER  <FONT COLOR="#b7791f">PK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">STUDENT_ID  NUMBER  <FONT COLOR="#2b6cb0">FK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">COURSE_ID  NUMBER  <FONT COLOR="#2b6cb0">FK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#718096">UNIQUE (STUDENT_ID, COURSE_ID)</FONT></TD></TR>
+    </TABLE>>];
+
+  exams [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#ffffff">
+      <TR><TD BGCOLOR="#1f3a5f" ALIGN="LEFT"><FONT COLOR="white" POINT-SIZE="11"><B>EXAMS</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>ID</B>  NUMBER  <FONT COLOR="#b7791f">PK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">COURSE_ID  NUMBER  <FONT COLOR="#2b6cb0">FK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">EXAM_DATE  DATE  NOT NULL</TD></TR>
+      <TR><TD ALIGN="LEFT">EXAM_TYPE  Midterm | Final | Quiz</TD></TR>
+    </TABLE>>];
+
+  examresults [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#ffffff">
+      <TR><TD BGCOLOR="#1f3a5f" ALIGN="LEFT"><FONT COLOR="white" POINT-SIZE="11"><B>EXAMRESULTS</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>ID</B>  NUMBER  <FONT COLOR="#b7791f">PK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">REGISTRATION_ID  NUMBER  <FONT COLOR="#2b6cb0">FK, UNIQUE</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">EXAM_SCORE  NUMBER(5,2)  0..100</TD></TR>
+      <TR><TD ALIGN="LEFT">GRADE  VARCHAR2(2)</TD></TR>
+      <TR><TD ALIGN="LEFT">STATUS  Pass | Fail</TD></TR>
+    </TABLE>>];
+
+  warnings [label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#ffffff">
+      <TR><TD BGCOLOR="#1f3a5f" ALIGN="LEFT"><FONT COLOR="white" POINT-SIZE="11"><B>WARNINGS</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>ID</B>  NUMBER  <FONT COLOR="#b7791f">PK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">STUDENT_ID  NUMBER  <FONT COLOR="#2b6cb0">FK</FONT></TD></TR>
+      <TR><TD ALIGN="LEFT">WARNING_REASON  VARCHAR2(200)</TD></TR>
+      <TR><TD ALIGN="LEFT">WARNING_DATE  DATE</TD></TR>
+    </TABLE>>];
+
+  subgraph cluster_logs {
+    label=<<FONT POINT-SIZE="10" COLOR="#4a5568">Log and control tables - no foreign keys, written by triggers</FONT>>;
+    style="rounded,dashed"; color="#a0aec0"; margin=12;
+    audittrail [label=<
+      <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#f7fafc">
+        <TR><TD BGCOLOR="#2f6f4f" ALIGN="LEFT"><FONT COLOR="white" POINT-SIZE="11"><B>AUDITTRAIL</B></FONT></TD></TR>
+        <TR><TD ALIGN="LEFT"><B>ID</B>  NUMBER  <FONT COLOR="#b7791f">PK</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT">TABLE_NAME  VARCHAR2(50)</TD></TR>
+        <TR><TD ALIGN="LEFT">OPERATION  VARCHAR2(20)</TD></TR>
+        <TR><TD ALIGN="LEFT">OLD_DATA  VARCHAR2(500)</TD></TR>
+        <TR><TD ALIGN="LEFT">NEW_DATA  VARCHAR2(500)</TD></TR>
+        <TR><TD ALIGN="LEFT">"TIMESTAMP"  TIMESTAMP</TD></TR>
+        <TR><TD ALIGN="LEFT"><FONT COLOR="#718096">written by triggers, no FK</FONT></TD></TR>
+      </TABLE>>];
+
+    authorized [label=<
+      <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#f7fafc">
+        <TR><TD BGCOLOR="#2f6f4f" ALIGN="LEFT"><FONT COLOR="white" POINT-SIZE="11"><B>AUTHORIZED_USERS</B></FONT></TD></TR>
+        <TR><TD ALIGN="LEFT"><B>USERNAME</B>  VARCHAR2(30)  <FONT COLOR="#b7791f">PK</FONT></TD></TR>
+        <TR><TD ALIGN="LEFT">ROLE_DESC  VARCHAR2(100)</TD></TR>
+        <TR><TD ALIGN="LEFT"><FONT COLOR="#718096">read by TRG_GRADE_AUTH</FONT></TD></TR>
+      </TABLE>>];
+
+    dbuserlog [label=<
+      <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#f7fafc">
+        <TR><TD BGCOLOR="#2f6f4f" ALIGN="LEFT"><FONT COLOR="white" POINT-SIZE="11"><B>DBUSERCREATIONLOG</B></FONT></TD></TR>
+        <TR><TD ALIGN="LEFT">USERNAME  VARCHAR2(30)</TD></TR>
+        <TR><TD ALIGN="LEFT">CREATED_BY  VARCHAR2(30)</TD></TR>
+        <TR><TD ALIGN="LEFT">CREATION_DATE  TIMESTAMP</TD></TR>
+        <TR><TD ALIGN="LEFT"><FONT COLOR="#718096">written by TRG_LOG_NEW_USER</FONT></TD></TR>
+      </TABLE>>];
+  }
+
+  professors -> courses   [label="1 : N", xlabel=" "];
+  courses    -> register  [label="1 : N"];
+  students   -> register  [label="1 : N"];
+  courses    -> exams     [label="1 : N"];
+  register   -> examresults [label="1 : 1"];
+  students   -> warnings  [label="1 : N"];
+  courses    -> courses   [label=" prerequisite", constraint=false, style=dashed];
+}
